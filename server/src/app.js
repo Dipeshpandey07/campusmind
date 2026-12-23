@@ -1,10 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { z } from "zod";
 import { lookUpContext } from "./context.js";
+import { createLimiter } from "./limits.js";
 import { checkPassword } from "./passwords.js";
 import { gradingPrompt, questionPrompt } from "./prompts.js";
 
+const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
 const SESSION_MS = 8 * 60 * 60 * 1000;
 
 const LoginBody = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1).max(200) });
@@ -29,6 +33,8 @@ function parse(schema, body) {
 
 export function createApp({ store, llm }) {
   const app = express();
+  const allowModelCall = createLimiter({ perMinute: 10, perDay: 200 });
+  const allowLogin = createLimiter({ perMinute: 30, perDay: 2000 });
   app.use(express.json({ limit: "50kb" }));
 
   async function signedIn(req, _res, next) {
@@ -48,6 +54,7 @@ export function createApp({ store, llm }) {
 
   async function askModel(action) {
     if (!llm) throw new HttpError(503, "The assistant is off. Add GEMINI_API_KEY to turn it on.");
+    if (!allowModelCall()) throw new HttpError(429, "The demo is busy. Wait a minute and try again.");
     try {
       return await action();
     } catch (error) {
@@ -62,7 +69,10 @@ export function createApp({ store, llm }) {
     return submission;
   }
 
+  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+
   app.post("/api/login", async (req, res) => {
+    if (!allowLogin()) throw new HttpError(429, "Too many sign-ins. Wait a minute and try again.");
     const { email, password } = parse(LoginBody, req.body);
     const user = await store.findUserByEmail(email);
     if (!user || !checkPassword(password, user.password)) throw new HttpError(401, "Wrong email or password.");
@@ -107,6 +117,9 @@ export function createApp({ store, llm }) {
     await store.saveGrade(submission.id, grade);
     res.json(grade);
   });
+
+  // In the Docker image, the built website is served from the same address as the API.
+  if (existsSync(CLIENT_DIR)) app.use(express.static(CLIENT_DIR));
 
   app.use((_req, _res, next) => next(new HttpError(404, "Not found.")));
 

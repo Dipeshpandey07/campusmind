@@ -34,8 +34,15 @@ Open the address Vite prints. Without `MONGODB_URI`, the server uses fictional s
 
 Run the tests with `npm test` inside `server`.
 
+## Deploy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Dipeshpandey07/campusmind)
+
+The Docker image holds the website and the API, so it runs as one service. Render asks for your Gemini API key. Free services sleep when idle, so the first visit can take about a minute.
+
 ## Limits
 
-- The demo accounts are for local use only. Remove them before deploying.
-- There is no rate limit on login or the assistant yet.
+- The demo accounts are public and hold fictional data. Remove them before using real records.
+- Without MongoDB, saved grades reset when the server restarts.
+- All visitors share a limit of 10 AI requests a minute and 200 a day.
 - Record fields the assistant needs, including names and marks, are sent to the Gemini API.

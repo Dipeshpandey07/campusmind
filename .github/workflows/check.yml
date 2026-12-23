@@ -30,3 +30,14 @@ jobs:
         with: { node-version: 22 }
       - run: npm install
       - run: npm run build
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t app .
+      - name: Start on a small server and load the site
+        run: |
+          docker run -d --name app --memory 512m -e PORT=10000 -p 10000:10000 app
+          sleep 5
+          curl --fail -s http://localhost:10000/api/health
+          curl --fail -s http://localhost:10000/ | grep -q "CampusMind"

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../src/app.js";
+import { createLimiter } from "../src/limits.js";
 import { createMemoryStore } from "../src/memoryStore.js";
 import { sampleData } from "../src/seed.js";
 
@@ -96,4 +97,12 @@ test("marks above the maximum are refused from the model and the teacher", async
   suggestion = { marks: 50, feedback: "Too high" };
   assert.equal((await call("POST", "/api/submissions/s1/suggestion", { token })).status, 502);
   assert.equal((await call("PUT", "/api/submissions/s1/grade", { token, body: suggestion })).status, 400);
+});
+
+test("the limiter resets after a minute but keeps the daily cap", () => {
+  let time = 0;
+  const allow = createLimiter({ perMinute: 2, perDay: 3 }, () => time);
+  assert.deepEqual([allow(), allow(), allow()], [true, true, false]);
+  time = 61_000;
+  assert.deepEqual([allow(), allow()], [true, false]);
 });
