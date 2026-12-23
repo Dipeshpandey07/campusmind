@@ -1,4 +1,8 @@
+<img src="docs/banner.svg" width="100%" alt="CampusMind. College AI that keeps records private.">
+
 # CampusMind
+
+**[Try the live demo](https://dipesh-campusmind.onrender.com/)** (the first load can take about a minute)
 
 A small college ERP with an AI assistant. Students ask about their own records, and teachers get grading suggestions that they approve or change.
 
